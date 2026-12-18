@@ -130,7 +130,7 @@ function FormPelanggan({ awal, onTutup, onSelesai }: { awal: Partial<TPelanggan>
   async function simpan() {
     if (!f.nama?.trim()) return toast('Nama wajib diisi', 'error')
     const { error } = await supabase.rpc('simpan_pelanggan', {
-      p_token: token, p_id: awal.id ?? null, p_nama: f.nama.trim(), p_telepon: f.telepon ?? null, p_catatan: f.catatan ?? null,
+      p_token: token, p_id: awal.id ?? null, p_nama: f.nama.trim(), p_telepon: rapikanTelepon(f.telepon), p_catatan: f.catatan ?? null,
     })
     if (error) return toast(pesanError(error), 'error')
     toast(baru ? 'Pelanggan ditambahkan' : 'Data pelanggan diperbarui')
@@ -177,4 +177,13 @@ function FormPelanggan({ awal, onTutup, onSelesai }: { awal: Partial<TPelanggan>
       )}
     </>
   )
+}
+
+/** Samakan format nomor HP: buang spasi/strip, ubah awalan +62 / 62 menjadi 0 (supaya cek nomor dobel tidak lolos) */
+function rapikanTelepon(t?: string | null): string | null {
+  const bersih = (t ?? '').replace(/[\s\-.()]/g, '')
+  if (!bersih) return null
+  if (bersih.startsWith('+62')) return '0' + bersih.slice(3)
+  if (bersih.startsWith('62') && bersih.length >= 10) return '0' + bersih.slice(2)
+  return bersih
 }

@@ -81,7 +81,7 @@ export default function Produk() {
             {tampil.length === 0 && <tr><td colSpan={8} className="kosong kecil">Belum ada menu</td></tr>}
             {tampil.map((p) => {
               const k = namaKat(p.kategori_id)
-              const margin = p.harga ? Math.round(((p.harga - p.hpp) / p.harga) * 100) : 0
+              const margin = p.harga > 0 ? Math.round(((p.harga - p.hpp) / p.harga) * 100) : 0
               return (
                 <tr key={p.id} className="bisa-klik" onClick={() => setEdit(p)}>
                   <td>
@@ -144,7 +144,7 @@ function FormProduk({
   const cariBahan = (id: number | '') => bahan.find((b) => b.id === id)
   const hpp = resep.reduce((a, r) => a + (Number(r.qty) || 0) * Number(cariBahan(r.bahan_id)?.harga_satuan ?? 0), 0)
   const harga = Number(f.harga) || 0
-  const margin = harga ? Math.round(((harga - hpp) / harga) * 100) : 0
+  const margin = harga > 0 ? Math.round(((harga - hpp) / harga) * 100) : 0
 
   function pilihFoto(e: React.ChangeEvent<HTMLInputElement>) {
     const fl = e.target.files?.[0]
@@ -157,7 +157,8 @@ function FormProduk({
 
   async function simpan() {
     if (!f.nama?.trim()) return toast('Nama menu wajib diisi', 'error')
-    if (harga <= 0) return toast('Harga jual wajib diisi', 'error')
+    if (!f.harga) return toast('Harga jual wajib diisi', 'error')
+    if (harga <= 0) return toast('Harga jual harus lebih dari 0', 'error')
     const barisValid = resep.filter((r) => r.bahan_id !== '' && Number(r.qty) > 0)
     const ids = barisValid.map((r) => r.bahan_id)
     if (new Set(ids).size !== ids.length) return toast('Ada bahan yang dipilih dua kali di resep', 'error')
@@ -167,7 +168,7 @@ function FormProduk({
       let gambar_url = f.gambar_url ?? null
       if (file) {
         const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`
-        const up = await supabase.storage.from('produk').upload(path, file, { upsert: true })
+        const up = await supabase.storage.from('produk').upload(path, file, { upsert: false })
         if (up.error) throw up.error
         gambar_url = supabase.storage.from('produk').getPublicUrl(path).data.publicUrl
       }
