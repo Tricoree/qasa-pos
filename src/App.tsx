@@ -9,14 +9,31 @@ import { menu } from './lib/menu'
 import LayarPin from './components/LayarPin'
 
 // Tiap halaman dimuat terpisah saat pertama dibuka, supaya loading awal ringan
-const Login = lazy(() => import('./pages/Login'))
-const Kasir = lazy(() => import('./pages/Kasir'))
-const Transaksi = lazy(() => import('./pages/Transaksi'))
-const Produk = lazy(() => import('./pages/Produk'))
-const Stok = lazy(() => import('./pages/Stok'))
-const Pelanggan = lazy(() => import('./pages/Pelanggan'))
-const Laporan = lazy(() => import('./pages/Laporan'))
-const Pengaturan = lazy(() => import('./pages/Pengaturan'))
+const halaman = {
+  login: () => import('./pages/Login'),
+  kasir: () => import('./pages/Kasir'),
+  transaksi: () => import('./pages/Transaksi'),
+  produk: () => import('./pages/Produk'),
+  stok: () => import('./pages/Stok'),
+  pelanggan: () => import('./pages/Pelanggan'),
+  laporan: () => import('./pages/Laporan'),
+  pengaturan: () => import('./pages/Pengaturan'),
+}
+const Login = lazy(halaman.login)
+const Kasir = lazy(halaman.kasir)
+const Transaksi = lazy(halaman.transaksi)
+const Produk = lazy(halaman.produk)
+const Stok = lazy(halaman.stok)
+const Pelanggan = lazy(halaman.pelanggan)
+const Laporan = lazy(halaman.laporan)
+const Pengaturan = lazy(halaman.pengaturan)
+
+// Setelah tampilan pertama muncul, file semua halaman diunduh diam-diam di belakang layar,
+// supaya pindah menu tidak perlu menunggu download lagi.
+if (typeof window !== 'undefined') {
+  const unduhSemua = () => Object.values(halaman).forEach((f) => { f().catch(() => {}) })
+  window.addEventListener('load', () => setTimeout(unduhSemua, 300), { once: true })
+}
 import type { KunciIzin } from './types'
 
 /** Harus login akun perangkat, lalu masuk karyawan dengan PIN */
