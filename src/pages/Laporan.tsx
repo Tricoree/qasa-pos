@@ -3,6 +3,7 @@ import { Download, Percent, ReceiptText, TrendingUp, Wallet } from 'lucide-react
 import StatCard from '../components/StatCard'
 import { useKaryawan } from '../context/useKaryawan'
 import { supabase } from '../lib/supabase'
+import { muatDenganCache } from '../lib/cache'
 import { isoTanggal, labelMetode, labelTipe, pesanError, rupiah, tanggalJam } from '../lib/format'
 import { unduhCsv, waktuCsv } from '../lib/csv'
 import { toast } from '../lib/toast'
@@ -38,14 +39,19 @@ export default function Laporan() {
 
   useEffect(() => {
     if (!dari || !sampai || dari > sampai) return
-    supabase.rpc('laporan', { p_token: token, p_dari: dari, p_sampai: sampai }).then(({ data, error }) => {
-      if (error) return toast(pesanError(error), 'error')
-      setD(data as DataLaporan)
-    })
-    supabase.rpc('riwayat_kas', { p_token: token, p_dari: dari, p_sampai: sampai }).then(({ data, error }) => {
-      if (error) return toast(pesanError(error), 'error')
-      setKas((data as SesiKas[]) ?? [])
-    })
+    return muatDenganCache(
+      `laporan|${dari}|${sampai}`,
+      () => Promise.all([
+        supabase.rpc('laporan', { p_token: token, p_dari: dari, p_sampai: sampai }),
+        supabase.rpc('riwayat_kas', { p_token: token, p_dari: dari, p_sampai: sampai }),
+      ]),
+      ([l, k]) => {
+        if (l.error) toast(pesanError(l.error), 'error')
+        else setD(l.data as DataLaporan)
+        if (k.error) toast(pesanError(k.error), 'error')
+        else setKas((k.data as SesiKas[]) ?? [])
+      },
+    )
   }, [dari, sampai, token])
 
   function pilihPreset(id: string) {
