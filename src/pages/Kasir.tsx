@@ -9,6 +9,7 @@ import Modal from '../components/Modal'
 import Struk from '../components/Struk'
 import { useKaryawan } from '../context/useKaryawan'
 import { supabase } from '../lib/supabase'
+import { muatDenganCache } from '../lib/cache'
 import { jam, kunciBaru, pesanError, rupiah } from '../lib/format'
 import { toast } from '../lib/toast'
 import type {
@@ -107,16 +108,16 @@ export default function Kasir() {
     return () => { aktif = false }
   }, [token])
 
-  useEffect(() => {
-    let aktif = true
-    Promise.all([
+  useEffect(() => muatDenganCache(
+    'kasir',
+    () => Promise.all([
       supabase.from('produk_stok').select('*').eq('aktif', true).order('nama'),
       supabase.from('kategori').select('*').order('urutan'),
       supabase.from('pengaturan').select('*').eq('id', 1).single(),
       supabase.from('transaksi').select('id', { count: 'exact', head: true }).eq('tanggal', hariIniWib()),
       supabase.from('pelanggan').select('*').order('nama'),
-    ]).then(([p, k, s, t, pl]) => {
-      if (!aktif) return
+    ]),
+    ([p, k, s, t, pl]) => {
       setPelangganList((pl.data as Pelanggan[]) ?? [])
       setProduk((p.data as Produk[]) ?? [])
       setKategori((k.data as Kategori[]) ?? [])
@@ -129,9 +130,9 @@ export default function Kasir() {
       }
       setNoTrx(nomorBerikut(t.count ?? 0))
       setLoading(false)
-    })
-    return () => { aktif = false }
-  }, [versiData])
+    },
+    versiData === 0,
+  ), [versiData])
 
   const katIds = useMemo(() => kategori.slice(0, 3).map((k) => k.id), [kategori])
 
