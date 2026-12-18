@@ -4,6 +4,7 @@ import Modal, { Konfirmasi } from '../components/Modal'
 import StatCard from '../components/StatCard'
 import { useKaryawan } from '../context/useKaryawan'
 import { supabase } from '../lib/supabase'
+import { muatDenganCache } from '../lib/cache'
 import { isoTanggal, pesanError, rupiah, tanggalJam } from '../lib/format'
 import { toast } from '../lib/toast'
 import { unduhCsv, waktuCsv } from '../lib/csv'
@@ -20,13 +21,13 @@ export default function Pelanggan() {
   const [versi, setVersi] = useState(0)
   const muat = () => setVersi((v) => v + 1)
 
-  useEffect(() => {
-    let aktif = true
-    Promise.all([
+  useEffect(() => muatDenganCache(
+    'pelanggan',
+    () => Promise.all([
       supabase.from('pelanggan').select('*').order('nama'),
       supabase.from('transaksi').select('pelanggan_id,total,created_at').eq('status', 'selesai').not('pelanggan_id', 'is', null),
-    ]).then(([p, t]) => {
-      if (!aktif) return
+    ]),
+    ([p, t]) => {
       const s: Record<number, Statistik> = {}
       for (const r of t.data ?? []) {
         const x = (s[r.pelanggan_id] ??= { jumlah: 0, total: 0, terakhir: null })
@@ -36,9 +37,9 @@ export default function Pelanggan() {
       }
       setList((p.data as TPelanggan[]) ?? [])
       setStat(s)
-    })
-    return () => { aktif = false }
-  }, [versi])
+    },
+    versi === 0,
+  ), [versi])
 
   const tampil = useMemo(() => {
     const q = cari.toLowerCase()
