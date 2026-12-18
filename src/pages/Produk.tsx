@@ -4,6 +4,7 @@ import KategoriIcon from '../components/KategoriIcon'
 import { useKaryawan } from '../context/useKaryawan'
 import Modal, { Konfirmasi } from '../components/Modal'
 import { supabase } from '../lib/supabase'
+import { muatDenganCache } from '../lib/cache'
 import { angka, pesanError, rupiah } from '../lib/format'
 import { toast } from '../lib/toast'
 import type { Bahan, Kategori, Produk as TProduk } from '../types'
@@ -20,20 +21,20 @@ export default function Produk() {
   const [versi, setVersi] = useState(0)
   const muat = () => setVersi((v) => v + 1)
 
-  useEffect(() => {
-    let aktif = true
-    Promise.all([
+  useEffect(() => muatDenganCache(
+    'produk',
+    () => Promise.all([
       supabase.from('produk_stok').select('*').order('nama'),
       supabase.from('kategori').select('*').order('urutan'),
       supabase.from('bahan').select('*').eq('aktif', true).order('nama'),
-    ]).then(([p, k, b]) => {
-      if (!aktif) return
+    ]),
+    ([p, k, b]) => {
       setProduk((p.data as TProduk[]) ?? [])
       setKategori((k.data as Kategori[]) ?? [])
       setBahan((b.data as Bahan[]) ?? [])
-    })
-    return () => { aktif = false }
-  }, [versi])
+    },
+    versi === 0,
+  ), [versi])
 
   const tampil = useMemo(
     () => produk.filter((p) => p.nama.toLowerCase().includes(cari.toLowerCase()) && (kat === 'semua' || p.kategori_id === kat)),
