@@ -343,6 +343,10 @@ input { font: inherit; color: inherit; }
   .nav-item span, .nav-panah, .topbar-logo { display: none; }
   .kasir { grid-template-columns: 1fr; }
   .konten { overflow: visible; }
+  /* layar sempit: isi tidak melebar keluar layar, tombol header turun ke baris baru */
+  .app > * { min-width: 0; }
+  .topbar { flex-wrap: wrap; padding: 8px 12px; row-gap: 4px; }
+  .topbar-kanan { flex-wrap: wrap; justify-content: flex-end; }
 }
 
 /* ================= MODUL TAMBAHAN ================= */
@@ -784,3 +788,8 @@ kbd {
 .halaman-muat { flex: 1; display: grid; place-items: center; min-height: 240px; }
 .halaman-muat span { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--biru-muda); border-top-color: var(--biru); animation: putar 0.7s linear infinite; }
 @keyframes putar { to { transform: rotate(360deg); } }
+
+/* Layar sempit (HP): baris atas ikut tinggi isinya — aturan "layar pendek" di atas tidak boleh menimpanya */
+@media (max-width: 800px) {
+  .app { grid-template-rows: auto auto 1fr; }
+}
