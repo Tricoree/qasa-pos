@@ -5,6 +5,7 @@ import StatCard from '../components/StatCard'
 import Struk from '../components/Struk'
 import { useKaryawan } from '../context/useKaryawan'
 import { supabase } from '../lib/supabase'
+import { muatDenganCache } from '../lib/cache'
 import { isoTanggal, labelMetode, labelTipe, pesanError, rupiah, tanggalJam } from '../lib/format'
 import { toast } from '../lib/toast'
 import { unduhCsv, waktuCsv } from '../lib/csv'
@@ -51,18 +52,18 @@ export default function Transaksi() {
   const loading = hasil?.kunci !== kunci
   const data = hasil?.data ?? TANPA_DATA
 
-  useEffect(() => {
-    let aktif = true
+  useEffect(() => muatDenganCache(
+    `transaksi|${dari}|${sampai}`,
     // kolom "tanggal" = tanggal WIB yang sama dengan penomoran #0001, tidak tergantung jam laptop
-    supabase
+    () => supabase
       .from('transaksi')
       .select('*, kasir:profiles(nama), pelanggan:pelanggan(nama)')
       .gte('tanggal', dari)
       .lte('tanggal', sampai)
-      .order('created_at', { ascending: false })
-      .then(({ data }) => { if (aktif) setHasil({ kunci, data: (data as Baris[]) ?? [] }) })
-    return () => { aktif = false }
-  }, [dari, sampai, kunci])
+      .order('created_at', { ascending: false }),
+    ({ data }) => setHasil({ kunci, data: (data as Baris[]) ?? [] }),
+    versi === 0,
+  ), [dari, sampai, kunci, versi])
 
   const tampil = useMemo(() => {
     const q = cari.toLowerCase()
