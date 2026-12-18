@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { kosongkanCache } from '../lib/cache'
 import type { Profile } from '../types'
 import { AuthContext } from './useAuth'
 
@@ -25,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
       setSession(s)
       if (!s) {
+        kosongkanCache()
         setProfile(null)
         setLoading(false)
       }
