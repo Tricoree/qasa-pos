@@ -6,6 +6,7 @@ import Modal, { Konfirmasi } from '../components/Modal'
 import StatCard from '../components/StatCard'
 import { useKaryawan } from '../context/useKaryawan'
 import { supabase } from '../lib/supabase'
+import { muatDenganCache } from '../lib/cache'
 import { angka, isoTanggal, pesanError, rupiah, tanggalJam } from '../lib/format'
 import { toast } from '../lib/toast'
 import { unduhCsv, waktuCsv } from '../lib/csv'
@@ -36,13 +37,12 @@ export default function Stok() {
   const [versi, setVersi] = useState(0)
   const muat = () => setVersi((v) => v + 1)
 
-  useEffect(() => {
-    let aktif = true
-    supabase.from('bahan').select('*').eq('aktif', true).order('nama').then(({ data }) => {
-      if (aktif) setBahan((data as Bahan[]) ?? [])
-    })
-    return () => { aktif = false }
-  }, [versi])
+  useEffect(() => muatDenganCache(
+    'stok-bahan',
+    () => supabase.from('bahan').select('*').eq('aktif', true).order('nama'),
+    ({ data }) => setBahan((data as Bahan[]) ?? []),
+    versi === 0,
+  ), [versi])
 
   const tampil = useMemo(
     () =>
